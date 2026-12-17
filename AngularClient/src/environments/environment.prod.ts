@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
   title: 'Ticket Desk',
-  apiURL: 'https://tte.ticket.vncconsultancy.com/API',
+  apiURL: 'https://technoerp.vnccy.com/API',
   COMPANY_CODE : "1"
 
 };
