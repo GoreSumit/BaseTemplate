@@ -33,3 +33,11 @@ Note: `ng build` catches template errors that `tsc --noEmit` does not (Angular 1
 
 ## Deploy / verify (steps)
 Rebuild and deploy the Angular client, create a ticket with a file, then check `SELECT * FROM ana.AttachmentMaster WHERE MasterId = <new TicketId>` and the ticket's Attachments section.
+
+## 2026-12-17: vncconsultancy.com expired, moved to technoerp.vnccy.com (deployed to AdvinProd01)
+- Cause: `environment.prod.ts` hardcoded `apiURL` to `tte.ticket.vncconsultancy.com/API`; that domain expired (DNS sinkholed to 127.0.0.1), so every API call failed even when the UI was served from a vnccy.com proxy host. `apiURL` is the single source for all services (common, ticket, saleslead, attachment, server, both RTE upload paths).
+- Code: `apiURL` is now `https://technoerp.vnccy.com/API` (PR GoreSumit/BaseTemplate#1, branch `Features/Sumit/ApiUrlTechnoErp_20261217`). Not changed: `AdvinWebsite/assets/js/email.js` still uses `api.common.vncconsultancy.com` (deliberately left).
+- IIS on AdvinProd01: the `/API` app (`C:\Sites\TechnoTech\SupportDesk.API`) only existed under site `TechnoTech.SupportDesk`, whose bindings were the expired domain. The site `tte.ticket.vnccy.com` (same UI folder, no `/API`) served technoerp.vnccy.com, so `/API` was 404 there. Fix: moved the vnccy bindings (http 80 + https 443 `tte.ticket.vnccy.com`, https 443 `technoerp.vnccy.com`, same cert, SNI) onto `TechnoTech.SupportDesk`, keeping its vncconsultancy bindings. The `tte.ticket.vnccy.com` site now has no bindings. A hostname cannot be bound on two sites.
+- Rollback: IIS config backup `pre_move_vnccy_bindings_20261217_1157` (`Restore-WebConfiguration`); UI backup `C:\Sites\TechnoTech\BackUp_UI\UI_20261217_1158`.
+- Verified: new `main.93c7ecc5ba78f2a4.js` live on technoerp.vnccy.com, contains the new API host and no vncconsultancy; `POST /API/users/auth` returns 400 on empty body on both vnccy hosts, same as the old binding. Not tested with a real login/ticket.
+- Open: no http 80 binding for `technoerp.vnccy.com` (it never had one).
